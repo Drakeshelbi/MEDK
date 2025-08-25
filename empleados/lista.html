@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Empleados - Sistema Empresarial{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a> / <span>Empleados</span>
+</div>
+
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 class="card-title">👥 Lista de Empleados</h2>
+        {% if session.departamento == 'Recursos Humanos' or session.departamento == 'Gerencia' %}
+        <a href="{{ url_for('agregar_empleado') }}" class="btn btn-success">
+            ➕ Agregar Empleado
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filtros de búsqueda -->
+    <div style="padding: 1.5rem; background: var(--light-bg); border-bottom: 1px solid var(--border-color);">
+        <div class="row">
+            <div class="col-4">
+                <div class="form-group">
+                    <label class="form-label">🔍 Buscar por nombre</label>
+                    <input type="text" 
+                           id="search-name" 
+                           class="form-control" 
+                           placeholder="Nombre del empleado..."
+                           onkeyup="filterTable()">
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="form-group">
+                    <label class="form-label">🏢 Filtrar por departamento</label>
+                    <select id="filter-department" class="form-control form-select" onchange="filterTable()">
+                        <option value="">Todos los departamentos</option>
+                        <option value="Recursos Humanos">Recursos Humanos</option>
+                        <option value="Sistemas">Sistemas</option>
+                        <option value="Contaduría">Contaduría</option>
+                        <option value="Gerencia">Gerencia</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Seguridad">Seguridad</option>
+                        <option value="Compras">Compras</option>
+                        <option value="Tesorería">Tesorería</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="form-group">
+                    <label class="form-label">📊 Filtrar por estado</label>
+                    <select id="filter-status" class="form-control form-select" onchange="filterTable()">
+                        <option value="">Todos los estados</option>
+                        <option value="1">Activos</option>
+                        <option value="0">Inactivos</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas rápidas -->
+    <div style="padding: 1rem; background: var(--white); border-bottom: 1px solid var(--border-color);">
+        <div class="row">
+            <div class="col-3" style="text-align: center;">
+                <div style="color: var(--success-color); font-size: 1.5rem; font-weight: bold;" id="total-empleados">
+                    {{ empleados|length }}
+                </div>
+                <small style="color: var(--text-light);">Total Empleados</small>
+            </div>
+            <div class="col-3" style="text-align: center;">
+                <div style="color: var(--accent-color); font-size: 1.5rem; font-weight: bold;" id="empleados-activos">
+                    {{ empleados|selectattr('7', 'equalto', 1)|list|length }}
+                </div>
+                <small style="color: var(--text-light);">Activos</small>
+            </div>
+            <div class="col-3" style="text-align: center;">
+                <div style="color: var(--warning-color); font-size: 1.5rem; font-weight: bold;" id="empleados-inactivos">
+                    {{ empleados|selectattr('7', 'equalto', 0)|list|length }}
+                </div>
+                <small style="color: var(--text-light);">Inactivos</small>
+            </div>
+            <div class="col-3" style="text-align: center;">
+                <div style="color: var(--primary-color); font-size: 1.5rem; font-weight: bold;">
+                    {{ empleados|map(attribute='4')|unique|list|length }}
+                </div>
+                <small style="color: var(--text-light);">Departamentos</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de empleados -->
+    <div class="table-container">
+        <table class="table" id="empleados-table">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">
+                        👤 ID 
+                        <span class="sort-indicator">↕️</span>
+                    </th>
+                    <th onclick="sortTable(1)">
+                        📝 Nombre Completo 
+                        <span class="sort-indicator">↕️</span>
+                    </th>
+                    <th onclick="sortTable(2)">
+                        🏢 Departamento 
+                        <span class="sort-indicator">↕️</span>
+                    </th>
+                    <th>📧 Email</th>
+                    <th>📞 Teléfono</th>
+                    <th>👨‍💼 Jefe Inmediato</th>
+                    <th onclick="sortTable(6)">
+                        📅 Fecha Ingreso 
+                        <span class="sort-indicator">↕️</span>
+                    </th>
+                    <th>📊 Estado</th>
+                    <th>⚙️ Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for empleado in empleados %}
+                <tr data-department="{{ empleado[4] }}" data-status="{{ empleado[7] }}">
+                    <td>
+                        <strong style="color: var(--accent-color);">{{ empleado[0] }}</strong>
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div style="width: 32px; height: 32px; background: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.8rem;">
+                                {{ empleado[1][0] }}{{ empleado[2][0] }}
+                            </div>
+                            <div>
+                                <strong>{{ empleado[1] }} {{ empleado[2] }} {{ empleado[3] or '' }}</strong>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ empleado[4] }}</span>
+                    </td>
+                    <td>
+                        <a href="mailto:{{ empleado[5] }}" style="color: var(--accent-color);">
+                            {{ empleado[5] }}
+                        </a>
+                    </td>
+                    <td>
+                        <a href="tel:{{ empleado[6] }}" style="color: var(--text-dark);">
+                            {{ empleado[6] }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if empleado[9] %}
+                            <small style="color: var(--text-light);">{{ empleado[9] }}</small>
+                        {% else %}
+                            <small style="color: var(--text-light);">Sin asignar</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if empleado[8] %}
+                            <small>{{ empleado[8].strftime('%d/%m/%Y') }}</small>
+                        {% else %}
+                            <small style="color: var(--text-light);">No disponible</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if empleado[7] %}
+                            <span class="badge badge-success">✅ Activo</span>
+                        {% else %}
+                            <span class="badge badge-danger">❌ Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem;">
+                            <a href="{{ url_for('ver_empleado', empleado_id=empleado[0]) }}" 
+                               class="btn btn-primary" 
+                               style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                               title="Ver perfil">
+                                👁️
+                            </a>
+                            
+                            {% if session.departamento == 'Recursos Humanos' %}
+                            <a href="{{ url_for('rh_documentos', empleado_id=empleado[0]) }}" 
+                               class="btn btn-warning" 
+                               style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                               title="Documentos RH">
+                                📄
+                            </a>
+                            {% endif %}
+                            
+                            {% if session.departamento in ['Recursos Humanos', 'Gerencia'] %}
+                            <button onclick="toggleEmpleadoStatus('{{ empleado[0] }}', {{ empleado[7] }})" 
+                                    class="btn {% if empleado[7] %}btn-danger{% else %}btn-success{% endif %}" 
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    title="{% if empleado[7] %}Desactivar{% else %}Activar{% endif %}">
+                                {% if empleado[7] %}🚫{% else %}✅{% endif %}
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>

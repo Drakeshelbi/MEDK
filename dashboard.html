@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema Empresarial{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <span>Dashboard</span>
+</div>
+
+<div class="welcome-section">
+    <h1 style="color: var(--primary-color); margin-bottom: 0.5rem;">
+        ¡Bienvenido, {{ session.nombre_completo }}! 👋
+    </h1>
+    <p style="color: var(--text-light); margin-bottom: 2rem;">
+        Departamento: <strong>{{ session.departamento }}</strong> | 
+        Fecha: <strong>{{ moment().format('DD/MM/YYYY') }}</strong>
+    </p>
+</div>
+
+<!-- Statistics Cards -->
+<div class="stats-grid">
+    <div class="stat-card" style="border-left: 4px solid var(--success-color);">
+        <div class="stat-number">{{ stats.empleados_activos or 0 }}</div>
+        <div class="stat-label">Empleados Activos</div>
+    </div>
+    
+    <div class="stat-card" style="border-left: 4px solid var(--accent-color);">
+        <div class="stat-number">{{ stats.departamentos_activos or 0 }}</div>
+        <div class="stat-label">Departamentos</div>
+    </div>
+    
+    <div class="stat-card" style="border-left: 4px solid var(--warning-color);">
+        <div class="stat-number">{{ stats.proximos_eventos|length or 0 }}</div>
+        <div class="stat-label">Eventos Próximos</div>
+    </div>
+    
+    {% if session.departamento == 'Sistemas' %}
+    <div class="stat-card" style="border-left: 4px solid var(--danger-color);">
+        <div class="stat-number">{{ stats.tickets_pendientes or 0 }}</div>
+        <div class="stat-label">Tickets Pendientes</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row">
+    <!-- Quick Actions -->
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🚀 Acciones Rápidas</h2>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                
+                <!-- Acciones generales -->
+                <a href="{{ url_for('empleados') }}" class="btn btn-primary" style="text-align: center; padding: 1.5rem;">
+                    👥<br>Ver Empleados
+                </a>
+                
+                <a href="{{ url_for('eventos') }}" class="btn btn-success" style="text-align: center; padding: 1.5rem;">
+                    📅<br>Eventos
+                </a>
+
+                <!-- Acciones específicas por departamento -->
+                {% if session.departamento == 'Recursos Humanos' %}
+                <a href="{{ url_for('agregar_empleado') }}" class="btn btn-warning" style="text-align: center; padding: 1.5rem;">
+                    ➕<br>Agregar Empleado
+                </a>
+                
+                <a href="{{ url_for('recursos_humanos') }}" class="btn btn-info" style="text-align: center; padding: 1.5rem;">
+                    📋<br>Panel RH
+                </a>
+                {% endif %}
+
+                {% if session.departamento == 'Sistemas' %}
+                <a href="{{ url_for('sistemas_tickets') }}" class="btn btn-danger" style="text-align: center; padding: 1.5rem;">
+                    🎫<br>Tickets
+                </a>
+                
+                <a href="{{ url_for('inventario_ti') }}" class="btn btn-info" style="text-align: center; padding: 1.5rem;">
+                    💻<br>Inventario TI
+                </a>
+                {% endif %}
+
+                {% if session.departamento == 'Gerencia' %}
+                <a href="#" class="btn btn-primary" style="text-align: center; padding: 1.5rem;">
+                    📊<br>Reportes
+                </a>
+                
+                <a href="#" class="btn btn-warning" style="text-align: center; padding: 1.5rem;">
+                    📈<br>KPIs
+                </a>
+                {% endif %}
+
+                {% if session.departamento == 'Marketing' %}
+                <a href="#" class="btn btn-success" style="text-align: center; padding: 1.5rem;">
+                    📢<br>Campañas
+                </a>
+                
+                <a href="#" class="btn btn-info" style="text-align: center; padding: 1.5rem;">
+                    📱<br>Redes Sociales
+                </a>
+                {% endif %}
+
+                {% if session.departamento == 'Contaduría' %}
+                <a href="#" class="btn btn-primary" style="text-align: center; padding: 1.5rem;">
+                    💰<br>Contabilidad
+                </a>
+                
+                <a href="#" class="btn btn-warning" style="text-align: center; padding: 1.5rem;">
+                    📊<br>Conciliaciones
+                </a>
+                {% endif %}
+
+                {% if session.departamento == 'Compras' %}
+                <a href="#" class="btn btn-success" style="text-align: center; padding: 1.5rem;">
+                    🛒<br>Nueva Compra
+                </a>
+                
+                <a href="#" class="btn btn-info" style="text-align: center; padding: 1.5rem;">
+                    📦<br>Proveedores
+                </a>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Próximos Eventos -->
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📅 Próximos Eventos</h2>
+            </div>
+            {% if stats.proximos_eventos %}
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for evento in stats.proximos_eventos %}
+                    <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="margin: 0; color: var(--primary-color);">{{ evento[0] }}</h4>
+                            <p style="margin: 0.25rem 0; color: var(--text-light); font-size: 0.9rem;">
+                                📍 {{ evento[2] }}
+                            </p>
+                            <small style="color: var(--text-light);">
+                                🕒 {{ evento[1].strftime('%d/%m/%Y %H:%M') if evento[1] }}
+                            </small>
+                        </div>
+                        <span class="badge badge-info">Próximo</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 2rem; color: var(--text-light);">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">📅</div>
+                    <p>No hay eventos programados</p>
+                    <a href="{{ url_for('agregar_evento') }}" class="btn btn-primary" style="margin-top: 1rem;">
+                        Crear Evento
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Additional Dashboard Content Based on Department -->
+{% if session.departamento == 'Recursos Humanos' %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">👥 Panel de Recursos Humanos</h2>
+            </div>
+            <div class="row">
+                <div class="col-3">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--accent-color);">📊</div>
+                        <h3>Gestión</h3>
+                        <p>Administrar expedientes y documentos de empleados</p>
+                        <a href="{{ url_for('recursos_humanos') }}" class="btn btn-primary">Acceder</a>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--success-color);">➕</div>
+                        <h3>Nuevo Empleado</h3>
+                        <p>Registrar nuevo personal en el sistema</p>
+                        <a href="{{ url_for('agregar_empleado') }}" class="btn btn-success">Registrar</a>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--warning-color);">📅</div>
+                        <h3>Vacaciones</h3>
+                        <p>Gestionar solicitudes y calendario</p>
+                        <a href="#" class="btn btn-warning">Gestionar</a>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--danger-color);">⏰</div>
+                        <h3>Control Horario</h3>
+                        <p>Monitorear asistencias y puntualidad</p>
+                        <a href="#" class="btn btn-danger">Ver Horarios</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if session.departamento == 'Sistemas' %}
+<div class="row">
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">💻 Sistema de Tickets</h2>
+            </div>
+            <div style="text-align: center; padding: 2rem;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🎫</div>
+                <h3>{{ stats.tickets_pendientes or 0 }} Tickets Pendientes</h3>
+                <p>Incidencias y solicitudes de soporte técnico</p>
+                <a href="{{ url_for('sistemas_tickets') }}" class="btn btn-primary">Ver Tickets</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📦 Inventario TI</h2>
+            </div>
+            <div style="text-align: center; padding: 2rem;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">💻</div>
+                <h3>Gestión de Equipos</h3>
+                <p>Administrar inventario de tecnología</p>
+                <a href="{{ url_for('inventario_ti') }}" class="btn btn-success">Ver Inventario</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if session.departamento == 'Gerencia' %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📊 Panel Gerencial</h2>
+            </div>
+            <div class="row">
+                <div class="col-4">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--accent-color);">📈</div>
+                        <h3>KPIs</h3>
+                        <p>Indicadores clave de rendimiento</p>
+                        <a href="#" class="btn btn-primary">Ver KPIs</a>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--success-color);">📊</div>
+                        <h3>Reportes</h3>
+                        <p>Informes ejecutivos y análisis</p>
+                        <a href="#" class="btn btn-success">Generar</a>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div style="text-align: center; padding: 1.5rem;">
+                        <div style="font-size: 2rem; color: var(--warning-color);">⚡</div>
+                        <h3>Decisiones</h3>
+                        <p>Registro de decisiones ejecutivas</p>
+                        <a href="#" class="btn btn-warning">Gestionar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Activity Feed -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🔔 Actividad Reciente</h2>
+            </div>
+            <div id="activity-feed" style="max-height: 200px; overflow-y: auto;">
+                <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 1rem;">
+                    <div style="width: 40px; height: 40px; background: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
+                        👤
+                    </div>
+                    <div style="flex: 1;">
+                        <p style="margin: 0; font-weight: 500;">Bienvenido al sistema</p>
+                        <small style="color: var(--text-light);">Sesión iniciada correctamente</small>
+                    </div>
+                    <small style="color: var(--text-light);">Ahora</small>
+                </div>
+                
+                <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 1rem;">
+                    <div style="width: 40px; height: 40px; background: var(--success-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
+                        🏢
+                    </div>
+                    <div style="flex: 1;">
+                        <p style="margin: 0; font-weight: 500;">Sistema empresarial activo</p>
+                        <small style="color: var(--text-light);">Todos los módulos funcionando correctamente</small>
+                    </div>
+                    <small style="color: var(--text-light);">Hoy</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Weather Widget (Optional) -->
+<div class="row">
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🌤️ Información del Día</h2>
+            </div>
+            <div style="text-align: center; padding: 2rem;">
+                <div style="font-size: 2rem; margin-bottom: 1rem;">📅</div>
+                <h3 id="current-date"></h3>
+                <p id="current-time"></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📊 Mi Perfil</h2>
+            </div>
+            <div style="padding: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="width: 60px; height: 60px; background: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem;">
+                        👤
+                    </div>
+                    <div>
+                        <h3 style="margin: 0;">{{ session.nombre_completo }}</h3>
+                        <p style="margin: 0; color: var(--text-light);">{{ session.departamento }}</p>
+                    </div>
+                </div>
+                <a href="#" class="btn btn-primary" style="width: 100%;">Ver Mi Perfil</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Update date and time
+    function updateDateTime() {
+        const now = new Date();
+        const options = { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric',
+            weekday: 'long'
+        };
+        
+        document.getElementById('current-date').textContent = now.toLocaleDateString('es-ES', options);
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('es-ES');
+    }
+    
+    // Update every second
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+    
+    // Animate statistics on load
+    document.addEventListener('DOMContentLoaded', function() {
+        const statNumbers = document.querySelectorAll('.stat-number');
+        
+        statNumbers.forEach(stat => {
+            const finalValue = parseInt(stat.textContent);
+            let currentValue = 0;
+            const increment = finalValue / 30;
+            
+            const timer = setInterval(() => {
+                currentValue += increment;
+                if (currentValue >= finalValue) {
+                    currentValue = finalValue;
+                    clearInterval(timer);
+                }
+                stat.textContent = Math.floor(currentValue);
+            }, 50);
+        });
+    });
+    
+    // Add floating animation to cards
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.card');
+        cards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'all 0.6s ease';
+                
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100);
+            }, index * 100);
+        });
+    });
+</script>
+
+<style>
+    .welcome-section {
+        background: linear-gradient(135deg, var(--white) 0%, var(--light-bg) 100%);
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card:hover .stat-number {
+        transform: scale(1.1);
+        transition: all 0.3s ease;
+    }
+    
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .welcome-section h1 {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
